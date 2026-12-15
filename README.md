@@ -1,4 +1,4 @@
-# Next AI OLX — Agente de atendimento de comprovantes financeiros
+# Agente de atendimento de comprovantes financeiros
 
 > **Case técnico | Pipeline de dados, interpretação de solicitações, busca estruturada e autorização determinística**
 
