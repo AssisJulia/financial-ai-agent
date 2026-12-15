@@ -1,0 +1,25 @@
+# Ambiente Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Credenciais
+.env
+.env.*
+!.env.example
+
+# Bases financeiras privadas
+data/input/
+data/processed/
+
+# Relatorios internos
+results/*
+!results/predicoes.csv
+
+# Arquivos compactados
+*.zip
+
+# Arquivos temporarios
+*.log
+.vscode/

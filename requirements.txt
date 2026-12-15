@@ -1,0 +1,3 @@
+# Dependencia externa necessaria para ler XLSX (comprovantes e cadastros).
+# Versao observada durante o desenvolvimento: 3.1.5.
+openpyxl>=3.1.5,<4.0
