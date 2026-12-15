@@ -33,20 +33,38 @@ A solução separa **interpretação de linguagem natural** de **decisões crít
 
 ```mermaid
 flowchart TD
-    A[100 XML + 50 TXT + 25 Excel] --> B[Leitores e diagnóstico de ingestão]
-    B --> C[Consolidação e normalização]
-    C --> D[Enriquecimento cadastral e qualidade]
-    E[3.000 CSV + 3.000 Slack + 2.000 EML] --> F[Ingestão de pedidos]
-    F --> G[Extração determinística de pistas]
-    G --> H[Busca estruturada e agrupamento de vias]
-    D --> H
-    H --> I[Regras de autorização e decisão]
-    J[Cadastro de solicitantes / CC / fornecedores] --> I
-    I --> K[enviar / pedir_informacao / escalar]
-    K --> L[predicoes.csv — baseline de 7.800 pedidos]
-    F -. experimento separado .-> M[Groq: extração de pistas em dados sintéticos]
-    M -. somente sugestões validadas .-> N[Demo integrada com busca e permissão fictícias]
-    N -. sem alterar .-> L
+    A["Comprovantes: XML, TXT e Excel"]
+    B["Leitura e normalização"]
+    C["Base de pagamentos"]
+
+    D["Pedidos: CSV, Slack e E-mail"]
+    E["Interpretação dos pedidos"]
+
+    F["Busca de pagamentos"]
+    G["Validação de permissões"]
+    H{"Decisão"}
+
+    I["ENVIAR"]
+    J["PEDIR INFORMAÇÃO"]
+    K["ESCALAR"]
+
+    L["Cadastros e políticas"]
+
+    A --> B --> C --> F
+    D --> E --> F
+    F --> G
+    L --> G
+    G --> H
+
+    H --> I
+    H --> J
+    H --> K
+
+    M["Groq: IA semântica"]
+    N["Experimento sintético"]
+    O["Busca e segurança simuladas"]
+
+    M --> N --> O
 ```
 
 **Princípios de projeto:**
