@@ -257,3 +257,30 @@ O código e os testes podem ser publicados, mas as bases brutas, cadastros, soli
 ---
 
 **Escopo:** protótipo desenvolvido para um case fictício de avaliação técnica; não é um serviço financeiro em produção e não executa transferências nem envia comprovantes. Consulte a [estimativa de custo](docs/custos.md), cujas projeções são **cenários de inferência**, e não faturas ou impacto operacional medido.
+
+---
+
+## Demonstração do agente
+
+As capturas abaixo apresentam evidências da execução, dos resultados e da validação do Financial AI Agent.
+
+### 1. Execução do agente
+
+Demonstração do processamento de solicitações, identificação de pagamentos e aplicação das regras de atendimento.
+
+![Execução do Financial AI Agent](docs/images/demo-execucao.png)
+
+### 2. Relatório da demonstração
+
+Resultados da execução utilizados para analisar o comportamento do agente e suas decisões.
+
+![Relatório da demonstração](docs/images/demo-relatorio.png)
+
+### 3. Testes automatizados
+
+Evidências da validação dos componentes de ingestão, normalização, busca, autorização e decisão.
+
+![Testes automatizados](docs/images/demo-testes.png)
+
+> **Nota:** as 7.800 predições foram geradas pelo pipeline determinístico. A integração com Groq foi validada separadamente em cenários sintéticos.
+
