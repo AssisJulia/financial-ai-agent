@@ -23,8 +23,8 @@ A solução separa **interpretação de linguagem natural** de **decisões crít
 | Pagamentos lógicos com restrição | 6.882 | Diagnóstico do motor de busca |
 | Acerto da **ação** no conjunto rotulado | **179/200 (89,5%)** | Treinamento; não é desempenho medido nos 7.800 ocultos |
 | Falsos `enviar` identificados | **0** | Apenas nos 200 exemplos rotulados |
-| Testes automatizados | **120/120** | Execução integral local |
-| Predições exportadas | **7.800** | `results/predicoes.csv` |
+| Testes automatizados | **143/143** | Execução integral local após correções de segurança |
+| Predições exportadas | **7.800** | `results/predicoes.csv`; 3.441 `enviar`, 2.670 `pedir_informacao`, 1.689 `escalar` |
 | Teste com LLM real | 3/3 respostas validadas | Pedidos **sintéticos**; sem alteração das predições |
 
 > **Interpretação dos resultados:** passar nos testes não garante ausência de falhas em produção. Os 200 exemplos foram usados para diagnóstico e avaliação do protótipo; o desempenho fora dessa amostra ainda é desconhecido.
@@ -73,7 +73,8 @@ flowchart TD
 2. **Falha conservadora:** dados ausentes, suspeitos ou conflitantes impedem confirmação automática.
 3. **Rastreabilidade:** preservação de origem, arquivo e registros para auditoria local.
 4. **Human-in-the-loop:** solicitações não resolvidas são encaminhadas ou exigem informações adicionais.
-5. **Custo controlado:** parsing e busca determinísticos; LLM apenas em tarefas de interpretação que justifiquem seu uso.
+5. **Conciliação segura:** protocolos repetidos com CNPJs/dados divergentes são bloqueados; valores aproximados exigem evidências adicionais e coerência de até 5%.
+6. **Custo controlado:** parsing e busca determinísticos; LLM apenas em tarefas de interpretação que justifiquem seu uso.
 
 ## Regras de negócio do exercício
 
@@ -89,6 +90,21 @@ A implementação considera a política fictícia fornecida no case:
 | Pedido incompleto | Solicitar as informações que faltam para identificar o pagamento. |
 
 A identidade no exercício é consultada nos metadados simulados dos canais e no cadastro; **em produção, é obrigatório autenticar os conectores/identidades**, pois texto livre e cabeçalhos de e-mail não constituem prova suficiente.
+
+## Documentação para a banca — 8 requisitos
+
+| Entregável solicitado | Onde consultar |
+|---|---|
+| README completo e reprodução | Este `README.md` — instalação, execução, escopo e limitações |
+| Organização das pastas | Estrutura abaixo; dados privados ficam em `data/`, código em `src/`, testes em `tests/`, predições em `results/` |
+| Decisões de arquitetura e human-in-the-loop | [docs/arquitetura.md](docs/arquitetura.md) |
+| Testes automatizados | `tests/` — 143 testes aprovados, incluindo 16 testes de leitura XML/TXT/Excel |
+| Relatório de qualidade de dados | [docs/qualidade_dados.md](docs/qualidade_dados.md) |
+| Arquivo de 7.800 predições | [results/predicoes.csv](results/predicoes.csv) |
+| Registro de uso de IA e prompts | [docs/uso_ia.md](docs/uso_ia.md) |
+| Estimativa de custos e cenários | [docs/custos.md](docs/custos.md) |
+
+**Estado da entrega:** os oito tópicos foram documentados e foram adicionados testes sintéticos de leitura XML/TXT/Excel. O código permanece na estrutura original para preservar a reprodutibilidade.
 
 ## Organização do repositório
 
@@ -116,6 +132,11 @@ A identidade no exercício é consultada nos metadados simulados dos canais e no
 │   ├── ia_semantica.py              # Implementação experimental anterior
 │   └── integrar_ia_demo.py         # Fluxo sintético IA + busca + permissões
 ├── tests/                            # Testes automatizados (unittest)
+├── docs/
+│   ├── arquitetura.md               # Decisões, alternativas e intervenção humana
+│   ├── qualidade_dados.md           # Defeitos, tratamento, sinalização e descarte
+│   ├── uso_ia.md                    # Ferramentas, prompts, aceites e rejeições
+│   └── custos.md                    # Custo experimental e projeção
 ├── results/
 │   └── predicoes.csv                # Entregável da baseline
 ├── data/
@@ -173,7 +194,7 @@ Os resultados intermediários são armazenados em `data/processed/`. Relatórios
 .\.venv\Scripts\python.exe src\gerar_predicoes.py
 ```
 
-O arquivo final da **baseline** é `results/predicoes.csv`, com as colunas exigidas: `Id_pedido`, `acao`, `Protocolo`, `Arquivo`, `Justificativa`, `resposta_rascunho`.
+O arquivo final da **baseline** contém **7.800 predições**: **3.441** `enviar`, **2.670** `pedir_informacao` e **1.689** `escalar`. O caminho é `results/predicoes.csv`, com as colunas exigidas: `Id_pedido`, `acao`, `Protocolo`, `Arquivo`, `Justificativa`, `resposta_rascunho`.
 
 ### 5. Testes
 
@@ -181,7 +202,7 @@ O arquivo final da **baseline** é `results/predicoes.csv`, com as colunas exigi
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-Na última execução registrada: **120 testes, sem falhas**. Os testes unitários de LLM usam respostas simuladas, portanto não exigem chave de API.
+Na última execução registrada: **143 testes, sem falhas**, incluindo 16 testes de leitura XML/TXT/Excel. Os testes unitários de LLM usam respostas simuladas, portanto não exigem chave de API.
 
 ### 6. Experimento opcional com IA real (Groq)
 
@@ -204,7 +225,7 @@ $env:GROQ_API_KEY = ([System.Net.NetworkCredential]::new("", $chave).Password).T
 
 ## Avaliação e trade-offs
 
-A **baseline determinística** obteve 179 acertos em 200 exemplos (89,5%). Os 21 casos divergentes foram investigados: 11 pedidos com nomes de fornecedores não reconhecidos e valores aproximados, nove pedidos com fornecedor não reconhecido e referência apenas ao mês, e um possível conflito entre vias. Essas categorias são **hipóteses de causa**, não erros definitivamente atribuídos ao modelo.
+A **baseline determinística** obteve **179 acertos em 200 exemplos (89,5%)** após refinamento. Uma versão intermediária com bloqueio indiscriminado de valores aproximados teve **178/200**; a regra atual considera diferença de até **5%**, desde que exista candidato único, evidências fortes e permissão confirmada. Foram detectadas **0 recomendações de `enviar` incompatíveis com a ação do gabarito** na amostra rotulada, o que não garante segurança em pedidos não rotulados. As divergências restantes concentram hipóteses de fornecedor não reconhecido, linguagem vaga e possíveis conflitos entre vias. A investigação dos 200 exemplos influenciou ajustes, portanto **essa acurácia não constitui validação cega ou estimativa de generalização**. Consulte [uso de IA](docs/uso_ia.md) e [arquitetura](docs/arquitetura.md).
 
 A etapa exploratória de similaridade encontrou sugestões fortes, mas **nenhuma delas foi promovida automaticamente a `enviar`**: um nome semelhante não comprova a identidade de um fornecedor ou de um pagamento. O uso de LLM em **dados reais do case** permanece experimental, não incorporado à baseline entregue.
 
@@ -222,9 +243,9 @@ A etapa exploratória de similaridade encontrou sugestões fortes, mas **nenhuma
 
 - **Cobertura de ingestão:** 149.834 linhas extraídas não correspondem a 150.000 comprovantes perfeitos; há registros malformados, ausência de campos e oito linhas Excel acima da contagem de referência. Não houve deduplicação destrutiva.
 - **Qualidade:** 4.532 registros requerem revisão após a normalização; há bloqueios adicionais de cadastro. Classificação `NORMALIZADO` não significa `AUTORIZADO`.
-- **Matching:** pagamentos podem ser ambíguos; correspondência por similaridade não é identidade confirmada.
+- **Matching:** pagamentos podem ser ambíguos; correspondência por similaridade não é identidade confirmada. O agrupamento sinaliza conflitos incluindo CNPJ; valor aproximado é apenas evidência complementar, com tolerância heurística de 5% sob condições restritas.
 - **Segurança:** os identificadores dos exports são fictícios; uma implantação real exige autenticação do canal, revisão de acessos, armazenamento e auditoria apropriados.
-- **Avaliação:** 89,5% é medição nos exemplos rotulados disponibilizados, **não** estimativa confiável de desempenho nos 7.800 sem rótulo. O LLM ainda não demonstrou melhora mensurada nessa baseline.
+- **Avaliação:** 89,5% é medição nos exemplos rotulados disponibilizados, usados também no refinamento das regras, **não** estimativa confiável de desempenho nos 7.800 sem rótulo. O LLM ainda não demonstrou melhora mensurada nessa baseline.
 - **Entrega:** a ação `enviar` no CSV é uma **recomendação simulada**, e não uma transmissão de comprovante.
 
 ## Privacidade e publicação
@@ -235,4 +256,4 @@ O código e os testes podem ser publicados, mas as bases brutas, cadastros, soli
 
 ---
 
-**Escopo:** protótipo desenvolvido para um case fictício de avaliação técnica; não é um serviço financeiro em produção e não executa transferências nem envia comprovantes.
+**Escopo:** protótipo desenvolvido para um case fictício de avaliação técnica; não é um serviço financeiro em produção e não executa transferências nem envia comprovantes. Consulte a [estimativa de custo](docs/custos.md), cujas projeções são **cenários de inferência**, e não faturas ou impacto operacional medido.
