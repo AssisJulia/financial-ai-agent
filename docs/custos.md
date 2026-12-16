@@ -31,6 +31,21 @@ Fonte oficial (reconfirmar antes da banca): https://console.groq.com/docs/model/
 - **Total teórico das três chamadas: US$ 0,00068341**, arredondado: **US$ 0,00068**.
 - Média por solicitação na amostra: **US$ 0,00022780**, aproximadamente **494 tokens de entrada e 400 de saída**.
 
+
+### Atualização do experimento
+
+A demonstração sintética foi executada novamente em 15/12/2026.
+
+| Execução | Entrada | Saída | Custo teórico |
+|---|---:|---:|---:|
+| Primeira | 1.481 | 1.199 | US$ 0,00068341 |
+| Segunda | 1.481 | 1.341 | US$ 0,00073453 |
+| **Total** | **2.962** | **2.540** | **US$ 0,00141794** |
+
+Valores calculados com as tarifas referenciais anteriores.
+A cobrança efetiva da conta não foi verificada.
+As projeções abaixo utilizam a média da primeira execução.
+
 ## 3. Projeção de produção — somente inferência LLM
 
 O cálculo abaixo **extrapola a média dos três exemplos sintéticos**. O custo real poderá ser maior por textos longos, prompts alterados, reprocessamentos, chamadas adicionais, respostas maiores, retries e mudanças de tarifa. Os números **não representam cotação contratual**.

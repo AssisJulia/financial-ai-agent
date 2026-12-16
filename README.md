@@ -29,42 +29,51 @@ A solução separa **interpretação de linguagem natural** de **decisões crít
 
 > **Interpretação dos resultados:** passar nos testes não garante ausência de falhas em produção. Os 200 exemplos foram usados para diagnóstico e avaliação do protótipo; o desempenho fora dessa amostra ainda é desconhecido.
 
+## Papel da inteligência artificial
+
+A solução adota uma **arquitetura híbrida**: um modelo de linguagem pode interpretar pedidos escritos em linguagem natural, mas **não pode conceder acesso nem enviar comprovantes**. A identificação final de pagamentos e a aplicação das seis regras do case permanecem verificáveis em código.
+
+| Camada | Responsabilidade | Situação nesta entrega |
+|---|---|---|
+| **Extração determinística** | Identifica pistas como protocolo, fornecedor, data e valor. | Utilizada para gerar a baseline dos 8.000 pedidos. |
+| **Groq (GPT-OSS 20B)** | Extrai pistas de linguagem natural, que passam por validação local. | Testada em **3 pedidos sintéticos**; não gerou as predições entregues. |
+| **Busca e controle de acesso** | Conferem pagamentos, identidades, centros de custo e as seis regras. | Regras locais, independentes do LLM. |
+| **Intervenção humana** | Trata pedidos ambíguos, dados insuficientes e casos sem autorização. | Encaminhamento por `pedir_informacao` ou `escalar`. |
+
+**Por que não deixar tudo nas mãos da IA?** Na demonstração **DEMO-1**, o LLM interpretou o texto, mas não sinalizou uma ambiguidade. Uma verificação determinística detectou a incerteza e impediu uma confirmação indevida. Essa separação melhora a rastreabilidade e reduz a dependência das respostas do modelo.
+
+> **Transparência sobre os resultados:** os **179 acertos em 200 exemplos (89,5%)** pertencem à **baseline determinística**, avaliada no conjunto rotulado. Esse valor **não** é uma medição da acurácia da Groq, nem dos 7.800 pedidos sem gabarito. O LLM não participou da geração de `results/predicoes.csv`.
+
 ## Arquitetura
+
+### Fluxo principal — baseline determinística
+
+Este fluxo processa as solicitações, aplica a política de acesso e gera as **7.800 predições entregues**.
 
 ```mermaid
 flowchart TD
-    A["Comprovantes: XML, TXT e Excel"]
-    B["Leitura e normalização"]
-    C["Base de pagamentos"]
+    A["Comprovantes<br/>XML, TXT, Excel"] --> B["Leitura e normalização"]
+    C["Pedidos<br/>CSV, Slack, e-mail"] --> D["Extração de pistas"]
+    B --> E["Busca estruturada"]
+    D --> E
+    E --> F["Validação de permissões"]
+    G["Cadastros e política"] --> F
+    F --> H{"Decisão"}
+    H --> I["enviar"]
+    H --> J["pedir_informacao"]
+    H --> K["escalar"]
+```
 
-    D["Pedidos: CSV, Slack e E-mail"]
-    E["Interpretação dos pedidos"]
+### Fluxo experimental — interpretação semântica com Groq
 
-    F["Busca de pagamentos"]
-    G["Validação de permissões"]
-    H{"Decisão"}
+**Separado das predições:** valida a interpretação de **3 pedidos fictícios**. A busca e as verificações de autorização são simuladas e independentes do modelo.
 
-    I["ENVIAR"]
-    J["PEDIR INFORMAÇÃO"]
-    K["ESCALAR"]
-
-    L["Cadastros e políticas"]
-
-    A --> B --> C --> F
-    D --> E --> F
-    F --> G
-    L --> G
-    G --> H
-
-    H --> I
-    H --> J
-    H --> K
-
-    M["Groq: IA semântica"]
-    N["Experimento sintético"]
-    O["Busca e segurança simuladas"]
-
-    M --> N --> O
+```mermaid
+flowchart LR
+    A["3 pedidos fictícios"] --> B["Groq<br/>interpretação"]
+    B --> C["Validação local"]
+    C --> D["Busca e permissões<br/>simuladas"]
+    D --> E["Decisões da demo"]
 ```
 
 **Princípios de projeto:**
@@ -109,40 +118,17 @@ A identidade no exercício é consultada nos metadados simulados dos canais e no
 ## Organização do repositório
 
 ```text
-.
-├── src/
-│   ├── analise_inicial.py            # Inventário inicial da base
-│   ├── analise_layouts.py           # Diagnóstico de layouts
-│   ├── leitor_xml.py                # Ingestão XML e recuperação de trechos íntegros
-│   ├── leitor_txt.py                # Ingestão TXT (três layouts)
-│   ├── leitor_excel.py              # Ingestão Excel (cabeçalhos variáveis)
-│   ├── consolidar_base.py           # Consolidação bruta, sem deduplicação cega
-│   ├── normalizar_comprovantes.py   # Datas, valores, protocolos e flags de qualidade
-│   ├── cadastros_permissoes.py      # Cadastro, centro de custo e controle de acesso
-│   ├── ler_pedidos.py               # CSV, JSON Slack e arquivos EML
-│   ├── interpretar_pedidos.py       # Extração determinística de pistas
-│   ├── motor_busca.py               # Índices, candidatos e vias
-│   ├── decidir_atendimento.py       # Regras finais de decisão da baseline
-│   ├── avaliar_treino.py           # Avaliação dos 200 exemplos rotulados
-│   ├── analisar_divergencias_treino.py
-│   ├── sugerir_fornecedores.py      # Similaridade textual exploratória
-│   ├── validar_sugestoes.py         # Conferência conservadora das sugestões
-│   ├── gerar_predicoes.py          # Exporta somente os 7.800 pedidos sem rótulo
-│   ├── ia_semantica_groq.py         # Integração Groq: extração sem autorização
-│   ├── ia_semantica.py              # Implementação experimental anterior
-│   └── integrar_ia_demo.py         # Fluxo sintético IA + busca + permissões
-├── tests/                            # Testes automatizados (unittest)
-├── docs/
-│   ├── arquitetura.md               # Decisões, alternativas e intervenção humana
-│   ├── qualidade_dados.md           # Defeitos, tratamento, sinalização e descarte
-│   ├── uso_ia.md                    # Ferramentas, prompts, aceites e rejeições
-│   └── custos.md                    # Custo experimental e projeção
-├── results/
-│   └── predicoes.csv                # Entregável da baseline
-├── data/
-│   ├── input/                       # Não versionado
-│   └── processed/                   # Não versionado
+financial-ai-agent/
+├── src/              # Ingestão, tratamento, busca, segurança e IA
+├── tests/            # 143 testes automatizados
+├── results/          # Predições e diagnósticos agregados
+├── docs/             # Arquitetura, qualidade, custos e uso de IA
+│   └── images/       # Evidências visuais da demonstração
+├── data/             # Base local e privada (não publicada)
+│   ├── input/
+│   └── processed/
 ├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
@@ -218,7 +204,7 @@ $env:GROQ_API_KEY = ([System.Net.NetworkCredential]::new("", $chave).Password).T
 ```
 
 - Modelo utilizado no teste: `openai/gpt-oss-20b`.
-- Chamadas demonstradas: 3 solicitações sintéticas; **1.481 tokens de entrada e 1.199 tokens de saída**.
+- Chamadas demonstradas: 3 solicitações sintéticas; **1.481 tokens de entrada e 1.341 tokens de saída na execução mais recente (execução anterior: 1.481 de entrada e 1.199 de saída)**.
 - Resultado da demo: **3 respostas aceitas para conferência**; o modelo errou a flag de ambiguidade em um exemplo, detectada por regra local.
 - O modelo retorna **pistas textuais**, não autorizações, protocolo confirmado ou arquivo para envio.
 - O uso gratuito depende dos limites e condições da Groq; para estimativas de produção, multiplicar tokens esperados por pedido pelas tarifas e limites vigentes no provedor. Não se pode assumir custo zero em escala.
@@ -276,11 +262,10 @@ Resultados da execução utilizados para analisar o comportamento do agente e su
 
 ![Relatório da demonstração](docs/images/demo-relatorio.png)
 
-### 3. Testes automatizados
+### 3. Suíte completa — 143 testes aprovados
 
-Evidências da validação dos componentes de ingestão, normalização, busca, autorização e decisão.
+Execução dos **143 testes automatizados**, incluindo leitura XML/TXT/Excel, normalização, busca, permissões e integração experimental com IA.
 
 ![Testes automatizados](docs/images/demo-testes.png)
 
 > **Nota:** as 7.800 predições foram geradas pelo pipeline determinístico. A integração com Groq foi validada separadamente em cenários sintéticos.
-
