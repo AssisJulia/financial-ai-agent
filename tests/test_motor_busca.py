@@ -57,6 +57,17 @@ class TestMotorBusca(unittest.TestCase):
         r = buscar_pedido(pedido(protocolo_pedido='PAG-2026-000001'), banco, construir_indice(banco))
         self.assertEqual(r['status_busca'], 'REGISTROS_CONFLITANTES')
 
+    def test_mesmo_protocolo_cnpj_diferente_bloqueia_agrupamento(self):
+        a = pagamento('PAG-2026-000001', via='1')
+        b = pagamento('PAG-2026-000001', via='2')
+        a['cnpj_norm'] = '99000000000001'
+        b['cnpj_norm'] = '99000000000002'
+        banco = consolidar_pagamentos([a, b])
+        resultado = buscar_pedido(pedido(protocolo_pedido='PAG-2026-000001'),
+                                 banco, construir_indice(banco))
+        self.assertTrue(banco['PAG-2026-000001'].inconsistente)
+        self.assertEqual(resultado['status_busca'], 'REGISTROS_CONFLITANTES')
+
     def test_protocolo_existe_mas_valor_nao_bate(self):
         r = self.buscar(protocolo_pedido='PAG-2026-000001', valor_pedido='9999.00', status_valor='EXATO')
         self.assertEqual(r['status_busca'], 'CONFLITO_DE_PISTAS')

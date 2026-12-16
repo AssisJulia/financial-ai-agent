@@ -51,6 +51,41 @@ class TestDecisoes(unittest.TestCase):
         self.assertEqual(r['acao'], 'enviar')
         self.assertEqual(r['protocolo'], 'PAG-2026-000001')
 
+    def test_protocolo_exato_com_valor_aproximado_pede_confirmacao(self):
+        req = self.req(protocolo_pedido='PAG-2026-000001',
+                       valor_pedido='9000.00', status_valor='APROXIMADO_MIL')
+        resultado = self.run_decision(req)
+        self.assertEqual(resultado['acao'], 'pedir_informacao')
+        self.assertEqual(resultado['arquivo'], '')
+        self.assertEqual(resultado['protocolo'], '')
+
+    def test_data_fornecedor_e_valor_aproximado_nao_envia(self):
+        req = self.req(protocolo_pedido='', valor_pedido='9000.00',
+                       status_valor='APROXIMADO_MIL')
+        resultado = self.run_decision(req)
+        self.assertEqual(resultado['acao'], 'pedir_informacao')
+
+    def test_valor_aproximado_compativel_com_data_fornecedor_exatos(self):
+        req = self.req(valor_pedido='1450.00', status_valor='APROXIMADO_MIL',
+                       status_fornecedor='EXATO_CADASTRO')
+        self.assertEqual(self.run_decision(req)['acao'], 'enviar')
+
+    def test_valor_aproximado_mesmo_valor_sem_evidencia_nao_envia(self):
+        req = self.req(valor_pedido='1500.00', status_valor='APROXIMADO_MIL',
+                       status_fornecedor='NAO_RECONHECIDO', protocolo_pedido='')
+        self.assertEqual(self.run_decision(req)['acao'], 'pedir_informacao')
+
+    def test_valor_aproximado_fora_tolerancia_pede_confirmacao(self):
+        req = self.req(valor_pedido='1300.00', status_valor='APROXIMADO_MIL',
+                       status_fornecedor='EXATO_CADASTRO')
+        self.assertEqual(self.run_decision(req)['acao'], 'pedir_informacao')
+
+    def test_valor_aproximado_coerente_sem_permissao_escalado(self):
+        req = self.req(valor_pedido='1450.00', status_valor='APROXIMADO_MIL',
+                       status_fornecedor='EXATO_CADASTRO',
+                       identificador_canal='leo@example.test')
+        self.assertEqual(self.run_decision(req)['acao'], 'escalar')
+
     def test_area_diferente_nunca_envia(self):
         r = self.run_decision(self.req(identificador_canal='leo@example.test'))
         self.assertEqual(r['acao'], 'escalar')

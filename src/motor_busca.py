@@ -22,7 +22,7 @@ ENTRADA_PEDIDOS = ROOT / 'data' / 'processed' / 'pedidos_interpretados.csv'
 SAIDA = ROOT / 'data' / 'processed' / 'candidatos_busca.csv'
 RELATORIO = ROOT / 'results' / 'diagnostico_busca.json'
 
-CHAVES = ('protocolo_norm', 'fornecedor_norm', 'data_norm', 'valor_norm', 'cc_efetivo')
+CHAVES = ('protocolo_norm', 'fornecedor_norm', 'cnpj_norm', 'data_norm', 'valor_norm', 'cc_efetivo')
 
 
 def _unico(registros, campo):

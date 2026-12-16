@@ -15,6 +15,7 @@ IMPORTANTE: Esta etapa e um motor deterministico e NAO e, isoladamente,
 
 from collections import Counter
 from pathlib import Path
+from decimal import Decimal, InvalidOperation
 import csv
 import json
 
@@ -170,6 +171,27 @@ def decidir(pedido, pagamentos, indice, cadastros):
     if permissao != 'AUTORIZADO_POR_POLITICA':
         motivo = f'Solicitante sem permissão confirmada: {justificativa_permissao}.'
         return _linha(pedido, 'escalar', motivo, _resposta('escalar', motivo))
+
+    # Estimativas monetarias NAO sao utilizadas como filtro de igualdade na busca.
+    # Sao somente um sinal de coerencia, apos a escolha de candidato unico e
+    # a autorizacao por politica. Divergencias relevantes exigem confirmacao.
+    if pedido.get('valor_pedido') and str(pedido.get('status_valor', '')).startswith('APROXIMADO'):
+        evidencia_forte = bool(pedido.get('protocolo_pedido')) or (
+            pedido.get('status_fornecedor') == 'EXATO_CADASTRO'
+            and pedido.get('status_data') in {'EXATA', 'RELATIVA_ONTEM'}
+        )
+        try:
+            estimativa = Decimal(str(pedido['valor_pedido']))
+            valor_registrado = Decimal(str(pagamento.valores.get('valor_norm', '')))
+            coerente = (estimativa > 0 and valor_registrado > 0
+                        and abs(valor_registrado - estimativa) <= estimativa * Decimal('0.05'))
+        except (InvalidOperation, ValueError, TypeError):
+            coerente = False
+        if not (evidencia_forte and coerente):
+            motivo = ('O valor informado é aproximado e não há evidências suficientes de '
+                      'correspondência; confirmar o valor exato antes de disponibilizar o comprovante.')
+            return _linha(pedido, 'pedir_informacao', motivo,
+                          _resposta('pedir_informacao', 'o valor exato do pagamento'))
 
     protocolo = pagamento.valores.get('protocolo_norm') or ''
     arquivo = escolhido.get('arquivo_origem') or ''
